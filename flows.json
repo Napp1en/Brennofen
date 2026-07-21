@@ -1,0 +1,813 @@
+[
+    {
+        "id": "3f8d12cdc6c79180",
+        "type": "tab",
+        "label": "Flow 1",
+        "disabled": false,
+        "info": "",
+        "env": []
+    },
+    {
+        "id": "59aa330dc69b72aa",
+        "type": "ui-base",
+        "name": "Mein Dashboard",
+        "path": "/dashboard",
+        "appIcon": "",
+        "includeClientData": true,
+        "acceptsClientConfig": [
+            "ui-notification",
+            "ui-control"
+        ],
+        "showPathInSidebar": false,
+        "headerContent": "page",
+        "navigationStyle": "default",
+        "titleBarStyle": "default",
+        "showReconnectNotification": true,
+        "notificationDisplayTime": 1,
+        "showDisconnectNotification": true,
+        "allowInstall": false
+    },
+    {
+        "id": "51c6e9e1a70844e5",
+        "type": "ui-theme",
+        "name": "Standardthema",
+        "colors": {
+            "surface": "#ffffff",
+            "primary": "#0094CE",
+            "bgPage": "#eeeeee",
+            "groupBg": "#ffffff",
+            "groupOutline": "#cccccc"
+        },
+        "sizes": {
+            "density": "default",
+            "pagePadding": "12px",
+            "groupGap": "12px",
+            "groupBorderRadius": "4px",
+            "widgetGap": "12px"
+        }
+    },
+    {
+        "id": "cc80fdbfb0245e0b",
+        "type": "ui-page",
+        "name": "Brennofen",
+        "ui": "59aa330dc69b72aa",
+        "path": "/page1",
+        "icon": "home",
+        "layout": "grid",
+        "theme": "51c6e9e1a70844e5",
+        "breakpoints": [
+            {
+                "name": "Default",
+                "px": "0",
+                "cols": "3"
+            },
+            {
+                "name": "Tablet",
+                "px": "576",
+                "cols": "6"
+            },
+            {
+                "name": "Small Desktop",
+                "px": "768",
+                "cols": "9"
+            },
+            {
+                "name": "Desktop",
+                "px": "1024",
+                "cols": "12"
+            }
+        ],
+        "order": 1,
+        "className": "",
+        "visible": true,
+        "disabled": false
+    },
+    {
+        "id": "6df4006a54426887",
+        "type": "modbus-client",
+        "name": "",
+        "clienttype": "tcp",
+        "bufferCommands": true,
+        "stateLogEnabled": false,
+        "queueLogEnabled": false,
+        "failureLogEnabled": true,
+        "tcpHost": "192.168.1.208",
+        "tcpPort": 502,
+        "tcpType": "DEFAULT",
+        "serialPort": "/dev/ttyUSB",
+        "serialType": "RTU-BUFFERD",
+        "serialBaudrate": 9600,
+        "serialDatabits": 8,
+        "serialStopbits": 1,
+        "serialParity": "none",
+        "serialConnectionDelay": 100,
+        "serialAsciiResponseStartDelimiter": "0x3A",
+        "unit_id": 1,
+        "commandDelay": 1,
+        "clientTimeout": 1000,
+        "reconnectOnTimeout": true,
+        "reconnectTimeout": 2000,
+        "parallelUnitIdsAllowed": true,
+        "showErrors": false,
+        "showWarnings": true,
+        "showLogs": true
+    },
+    {
+        "id": "7392371be8dacbcf",
+        "type": "inject",
+        "z": "3f8d12cdc6c79180",
+        "name": "",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "1",
+        "crontab": "",
+        "once": false,
+        "onceDelay": 0.1,
+        "topic": "",
+        "payload": "",
+        "payloadType": "date",
+        "x": 130,
+        "y": 300,
+        "wires": [
+            [
+                "f70a4614658f8fae"
+            ]
+        ]
+    },
+    {
+        "id": "f70a4614658f8fae",
+        "type": "modbus-getter",
+        "z": "3f8d12cdc6c79180",
+        "name": "Temperaturabfrage",
+        "showStatusActivities": false,
+        "showErrors": false,
+        "showWarnings": true,
+        "logIOActivities": false,
+        "unitid": "",
+        "dataType": "HoldingRegister",
+        "adr": "0",
+        "quantity": "7",
+        "server": "6df4006a54426887",
+        "useIOFile": false,
+        "ioFile": "",
+        "useIOForPayload": false,
+        "emptyMsgOnFail": false,
+        "keepMsgProperties": false,
+        "delayOnStart": false,
+        "enableDeformedMessages": false,
+        "startDelayTime": "",
+        "x": 450,
+        "y": 300,
+        "wires": [
+            [
+                "61f0d8a1c37133b6"
+            ],
+            []
+        ]
+    },
+    {
+        "id": "61f0d8a1c37133b6",
+        "type": "function",
+        "z": "3f8d12cdc6c79180",
+        "name": "function 1",
+        "func": "let r = msg.payload;\n\nif (!Array.isArray(r)) {\n    r = msg.payload?.data;\n}\n\nif (!Array.isArray(r) || r.length < 7) {\n    return null;\n}\n\nfunction toUInt32(highWord, lowWord) {\n    return ((highWord & 0xffff) * 65536) + (lowWord & 0xffff);\n}\n\nmsg.payload = {\n    temperature: r[0] / 10,\n    minimum: r[1] / 10,\n    maximum: r[2] / 10,\n    cycles: toUInt32(r[3], r[4]),\n    currentCycle: toUInt32(r[5], r[6]),\n\n    door: flow.get(\"doorStatus\") || \"Unbekannt\",\n    doorClosed: flow.get(\"doorClosed\") || false,\n\n    process: flow.get(\"processStatus\") || \"Bereit\",\n    plantReady: flow.get(\"plantReady\") || false,\n    mode: flow.get(\"mode\") || \"Manuell\"\n};\n\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 680,
+        "y": 300,
+        "wires": [
+            [
+                "3d5792ba6b11097d"
+            ]
+        ]
+    },
+    {
+        "id": "3d5792ba6b11097d",
+        "type": "ui-template",
+        "z": "3f8d12cdc6c79180",
+        "group": "",
+        "page": "cc80fdbfb0245e0b",
+        "ui": "",
+        "name": "",
+        "order": 0,
+        "width": 0,
+        "height": 0,
+        "head": "",
+        "format": "<template>\n    <div class=\"oven-dashboard\">\n\n        <header class=\"oven-header\">\n            <div>\n                <h1>Brennofensteuerung</h1>\n            </div>\n        </header>\n        <div class=\"mode-label\">\n            Betriebsart:\n            <strong>{{ msg.payload?.mode }}</strong>\n        </div>\n\n        <section class=\"status-row\">\n\n            <div class=\"status-card\">\n                <span\n                    class=\"status-dot\"\n                    :class=\"msg.payload?.plantReady ? 'status-green' : 'status-yellow'\"\n                ></span>\n            \n                <div>\n                    <small>Anlage</small>\n                    <strong>{{ msg.payload?.plantReady ? \"Bereit\" : \"Nicht bereit\" }}</strong>\n                </div>\n            </div>\n\n            <div class=\"status-card\">\n                <span\n                    class=\"status-dot\"\n                    :class=\"msg.payload?.doorClosed ? 'status-green' : 'status-yellow'\"\n                ></span>\n                <div>\n                    <small>Tor</small>\n                    <strong>{{ msg.payload?.door || \"Unbekannt\" }}</strong>\n                </div>\n            </div>\n\n            <div class=\"status-card\">\n                <span\n                    class=\"status-dot\"\n                    :class=\"msg.payload?.process === 'Läuft' ? 'status-green' : 'status-yellow'\"\n                ></span>\n            \n                <div>\n                    <small>Prozess</small>\n                    <strong>{{ msg.payload?.process }}</strong>\n                </div>\n            </div>\n\n        </section>\n\n        <section class=\"main-grid\">\n\n            <article class=\"card temperature-card\">\n                <div class=\"card-title\">Aktuelle Temperatur</div>\n\n                <div class=\"temperature-value\">\n                    {{ msg.payload?.temperature ?? 0 }}\n                    <span>°C</span>\n                </div>\n\n                <div class=\"temperature-bar\">\n                    <div class=\"temperature-fill\" :style=\"{\n                            width: Math.max(\n                                0,\n                                Math.min(\n                                    (((msg.payload?.temperature ?? 20) - 20) / 40) * 100,\n                                    100\n                                )\n                            ) + '%'\n                        }\"></div>\n                </div>\n                \n                <div class=\"temperature-scale\">\n                    <span>20 °C</span>\n                    <span>60 °C</span>\n                </div>\n            </article>\n\n            <article class=\"card process-card\">\n                <div class=\"card-title\">Brennprozess</div>\n\n                <div class=\"cycle-value\">\n                    <strong>{{ msg.payload?.currentCycle ?? 0 }}</strong>\n                    <span>von</span>\n                    <strong>{{ msg.payload?.cycles ?? 0 }}</strong>\n                </div>\n\n                <div class=\"progress-track\">\n                    <div class=\"progress-fill\" :style=\"{\n              width:\n                ((msg.payload?.cycles || 0) > 0\n                  ? ((msg.payload?.currentCycle || 0) / msg.payload.cycles) * 100\n                  : 0) + '%'\n            }\"></div>\n                </div>\n\n                <div class=\"process-caption\">Durchläufe verbleibend</div>\n            </article>\n\n            <article class=\"card parameter-card\">\n                <div class=\"card-title\">Parameter</div>\n            \n                <div class=\"parameter-input-row\">\n                    <label for=\"minimum\">Mindesttemperatur</label>\n            \n                    <div class=\"input-with-unit\">\n                        <input\n                            id=\"minimum\"\n                            type=\"number\"\n                            step=\"0.1\"\n                            min=\"35\"\n                            max=\"60\"\n                            v-model.number=\"minimumInput\"\n                            @focus=\"editingParameters = true\"\n                        >\n                        <span>°C</span>\n                    </div>\n                </div>\n            \n                \n                <div class=\"parameter-input-row\">\n                    <label>Maximaltemperatur</label>\n                \n                    <div class=\"input-with-unit\">\n                        <input\n                            type=\"number\"\n                            step=\"0.1\"\n                            min=\"35\"\n                            max=\"60\"\n                            v-model.number=\"maximumInput\"\n                            @focus=\"editingParameters = true\"\n                        >\n                        <span>°C</span>\n                    </div>\n                </div>\n                \n                <div class=\"parameter-input-row\">\n                    <label>Brennzyklen</label>\n                \n                    <div class=\"input-with-unit\">\n                        <input\n                            type=\"number\"\n                            step=\"1\"\n                            min=\"1\"\n                            v-model.number=\"cyclesInput\"\n                            @focus=\"editingParameters = true\"\n                        >\n                    </div>\n                </div>\n                \n                <div v-if=\"parameterMessage\" class=\"parameter-message\" :class=\"{ error: parameterError }\">\n                    {{ parameterMessage }}\n                </div>\n                \n                <button\n                    class=\"parameter-save-button\"\n                    @click=\"saveParameters\"\n                >\n                    Parameter übernehmen\n                </button>\n            </article>\n\n            <article class=\"card control-card\">\n                <div class=\"card-title\">Steuerung</div>\n\n                <div class=\"button-row\">\n                    <button class=\"control-button start\" @click=\"send({ payload: 'start' })\">\n            ▶ Start\n          </button>\n\n                    <button class=\"control-button stop\" @click=\"send({ payload: 'stop' })\">\n            ■ Stopp\n          </button>\n                </div>\n                <div class=\"button-row\">\n                    <button\n                        class=\"control-button door-open\"\n                        @click=\"send({ payload: 'door_up' })\"\n                    >\n                        ▲ Tor hoch\n                    </button>\n                \n                    <button\n                        class=\"control-button door-close\"\n                        @click=\"send({ payload: 'door_down' })\"\n                    >\n                        ▼ Tor runter\n                    </button>\n                </div>\n            </article>\n\n        </section>\n    </div>\n    <div v-if=\"parameterMessage\" class=\"parameter-message\" :class=\"{ error: parameterError }\">\n        {{ parameterMessage }}\n    </div>\n</template>\n\n<script>\n    export default {\n    data() {\n        return {\n            minimumInput: 0,\n            maximumInput: 0,\n            cyclesInput: 0,\n\n            editingParameters: false,\n            pendingParameters: null,\n\n            parameterMessage: \"\",\n            parameterError: false\n        }\n    },\n\n    watch: {\n        msg: {\n            handler(newMsg) {\n                const payload = newMsg?.payload;\n\n                if (!payload) {\n                    return;\n                }\n\n                const logoMinimum = Number(payload.minimum);\n                const logoMaximum = Number(payload.maximum);\n                const logoCycles = Number(payload.cycles);\n\n                /*\n                 * Nach dem Schreiben warten wir auf die Rücklesung.\n                 * Stimmen die gelesenen Werte überein, war das Schreiben erfolgreich.\n                 */\n                if (this.pendingParameters) {\n                    const minimumMatches =\n                        Math.abs(logoMinimum - this.pendingParameters.minimum) < 0.05;\n\n                    const maximumMatches =\n                        Math.abs(logoMaximum - this.pendingParameters.maximum) < 0.05;\n\n                    const cyclesMatch =\n                        logoCycles === this.pendingParameters.cycles;\n\n                    if (minimumMatches && maximumMatches && cyclesMatch) {\n                        this.minimumInput = logoMinimum;\n                        this.maximumInput = logoMaximum;\n                        this.cyclesInput = logoCycles;\n\n                        this.pendingParameters = null;\n                        this.editingParameters = false;\n\n                        this.parameterError = false;\n                        this.parameterMessage =\n                            \"Parameter wurden von der LOGO! übernommen.\";\n                    }\n\n                    return;\n                }\n\n                /*\n                 * Nur synchronisieren, solange der Benutzer nicht gerade editiert.\n                 */\n                if (!this.editingParameters) {\n                    this.minimumInput = logoMinimum;\n                    this.maximumInput = logoMaximum;\n                    this.cyclesInput = logoCycles;\n                }\n            },\n\n            deep: true,\n            immediate: true\n        }\n    },\n\n    methods: {\n        saveParameters() {\n            const minimum = Number(this.minimumInput);\n            const maximum = Number(this.maximumInput);\n            const cycles = Number(this.cyclesInput);\n\n            if (\n                !Number.isFinite(minimum) ||\n                !Number.isFinite(maximum) ||\n                !Number.isInteger(cycles)\n            ) {\n                this.parameterError = true;\n                this.parameterMessage = \"Bitte gültige Werte eingeben.\";\n                return;\n            }\n\n            if (minimum < 35 || minimum > 60) {\n                this.parameterError = true;\n                this.parameterMessage =\n                    \"Die Mindesttemperatur muss zwischen 35 und 60 °C liegen.\";\n                return;\n            }\n\n            if (maximum < 35 || maximum > 60) {\n                this.parameterError = true;\n                this.parameterMessage =\n                    \"Die Maximaltemperatur muss zwischen 35 und 60 °C liegen.\";\n                return;\n            }\n\n            if (maximum <= minimum) {\n                this.parameterError = true;\n                this.parameterMessage =\n                    \"Die Maximaltemperatur muss größer als die Mindesttemperatur sein.\";\n                return;\n            }\n\n            if (cycles < 1 || cycles > 4294967295) {\n                this.parameterError = true;\n                this.parameterMessage =\n                    \"Die Anzahl der Brennzyklen ist ungültig.\";\n                return;\n            }\n\n            this.pendingParameters = {\n                minimum,\n                maximum,\n                cycles\n            };\n\n            this.parameterError = false;\n            this.parameterMessage = \"Parameter werden an die LOGO! übertragen.\";\n\n            this.send({\n                topic: \"parameters\",\n                payload: {\n                    minimum,\n                    maximum,\n                    cycles\n                }\n            });\n        }\n    }\n}\n</script>\n\n<style>\n    .oven-dashboard {\n        min-height: 100vh;\n        padding: 24px;\n        background:\n            radial-gradient(circle at top right, rgba(74, 144, 226, 0.16), transparent 32%),\n            linear-gradient(135deg, #0b1118, #111c27);\n        color: #f6f8fb;\n        font-family: Inter, Arial, sans-serif;\n    }\n\n    .oven-header {\n        display: flex;\n        align-items: center;\n        justify-content: space-between;\n        margin-bottom: 22px;\n    }\n\n    .oven-header h1 {\n        margin: 3px 0 0;\n        font-size: 2rem;\n    }\n\n    .eyebrow {\n        color: #7e93a8;\n        font-size: 0.78rem;\n        text-transform: uppercase;\n        letter-spacing: 0.16em;\n    }\n\n    .header-status {\n        display: flex;\n        align-items: center;\n        gap: 10px;\n        padding: 10px 15px;\n        background: rgba(255, 255, 255, 0.06);\n        border: 1px solid rgba(255, 255, 255, 0.08);\n        border-radius: 999px;\n    }\n\n    .status-row {\n        display: grid;\n        grid-template-columns: repeat(3, 1fr);\n        gap: 14px;\n        margin-bottom: 16px;\n    }\n    .status-green {\n    background: #4bd68a;\n    color: #4bd68a;\n    box-shadow: 0 0 14px #4bd68a;\n    }\n    \n    .status-yellow {\n    background: #ffb454;\n    color: #ffb454;\n    box-shadow: 0 0 14px #ffb454;\n    }\n\n    .status-card {\n        display: flex;\n        align-items: center;\n        gap: 13px;\n        padding: 16px 18px;\n        background: rgba(18, 31, 43, 0.94);\n        border: 1px solid rgba(255, 255, 255, 0.08);\n        border-radius: 16px;\n        box-shadow: 0 14px 35px rgba(0, 0, 0, 0.23);\n    }\n\n    .status-card small {\n        display: block;\n        color: #8193a5;\n        margin-bottom: 3px;\n    }\n\n    .status-card strong {\n        font-size: 1.05rem;\n    }\n\n    .mode-label {\n        color: #9ca3af;\n        font-size: 14px;\n        margin-top: 6px;\n    }\n    \n    .mode-label strong {\n        color: white;\n    }\n\n    .status-dot {\n        width: 13px;\n        height: 13px;\n        border-radius: 50%;\n        flex: 0 0 13px;\n        box-shadow: 0 0 14px currentColor;\n    }\n\n    .ready,\n    .automatic,\n    .closed {\n        background: #4bd68a;\n        color: #4bd68a;\n    }\n    \n    .control-button:disabled {\n    opacity: 0.4;\n    cursor: not-allowed;\n    filter: none;\n    }\n\n    .process {\n        background: #ffb454;\n        color: #ffb454;\n    }\n\n    .main-grid {\n        display: grid;\n        grid-template-columns: 1.2fr 0.8fr;\n        gap: 16px;\n    }\n\n    .card {\n        background: linear-gradient(145deg, rgba(23, 38, 52, 0.98), rgba(17, 28, 39, 0.98));\n        border: 1px solid rgba(255, 255, 255, 0.08);\n        border-radius: 18px;\n        padding: 22px;\n        box-shadow: 0 18px 38px rgba(0, 0, 0, 0.28);\n    }\n\n    .card-title {\n        color: #93a5b7;\n        font-size: 0.8rem;\n        text-transform: uppercase;\n        letter-spacing: 0.12em;\n        margin-bottom: 18px;\n    }\n\n    .temperature-card {\n        min-height: 260px;\n    }\n\n    .temperature-value {\n        font-size: clamp(3.3rem, 7vw, 6rem);\n        font-weight: 800;\n        line-height: 1;\n        color: #ffae55;\n    }\n\n    .temperature-value span {\n        font-size: 0.36em;\n        color: #ffd0a1;\n    }\n\n    .temperature-bar,\n    .progress-track {\n        height: 12px;\n        margin-top: 28px;\n        overflow: hidden;\n        border-radius: 999px;\n        background: rgba(255, 255, 255, 0.08);\n    }\n\n    .temperature-fill {\n        height: 100%;\n        border-radius: inherit;\n        background: linear-gradient(90deg, #4d9fff, #ffb55c, #ff665f);\n        transition: width 0.4s ease;\n    }\n\n    .temperature-scale {\n        display: flex;\n        justify-content: space-between;\n        margin-top: 9px;\n        color: #687b8d;\n        font-size: 0.8rem;\n    }\n\n    .cycle-value {\n        display: flex;\n        align-items: baseline;\n        gap: 10px;\n        margin-top: 32px;\n    }\n\n    .cycle-value strong {\n        font-size: 3.3rem;\n        color: #c698ff;\n    }\n\n    .cycle-value span {\n        color: #738598;\n    }\n\n    .progress-fill {\n        height: 100%;\n        background: linear-gradient(90deg, #9161e8, #c69bff);\n        border-radius: inherit;\n        transition: width 0.4s ease;\n    }\n\n    .process-caption {\n        margin-top: 12px;\n        color: #778a9d;\n    }\n\n    .parameter-row {\n        display: flex;\n        justify-content: space-between;\n        align-items: center;\n        padding: 15px 0;\n        border-bottom: 1px solid rgba(255, 255, 255, 0.07);\n    }\n\n    .parameter-input-row {\n        display: grid;\n        grid-template-columns: 1fr 140px;\n        align-items: center;\n        gap: 16px;\n        margin-bottom: 14px;\n    }\n    \n    .parameter-input-row label {\n        color: #cbd5e1;\n    }\n    \n    .input-with-unit {\n        display: flex;\n        align-items: center;\n        gap: 8px;\n    }\n    \n    .input-with-unit input {\n        width: 100%;\n        box-sizing: border-box;\n        padding: 10px 12px;\n    \n        border: 1px solid #374151;\n        border-radius: 8px;\n    \n        background: #111827;\n        color: #ffffff;\n    \n        font-size: 16px;\n        text-align: right;\n    }\n    \n    .input-with-unit input:focus {\n        outline: none;\n        border-color: #4bd68a;\n    }\n    \n    .input-with-unit span {\n        min-width: 24px;\n        color: #94a3b8;\n    }\n    \n    .parameter-save-button {\n        width: 100%;\n        margin-top: 8px;\n        padding: 12px 16px;\n    \n        border: none;\n        border-radius: 8px;\n    \n        background: #2563eb;\n        color: #ffffff;\n    \n        font-size: 15px;\n        font-weight: 700;\n        cursor: pointer;\n    }\n    \n    .parameter-save-button:hover {\n        filter: brightness(1.1);\n    }\n    \n    .parameter-message {\n        margin-top: 6px;\n        color: #4bd68a;\n        font-size: 13px;\n    }\n    \n    .parameter-message.error {\n        color: #ff6b6b;\n    }\n\n    .parameter-row:last-child {\n        border-bottom: none;\n    }\n\n    .parameter-row span {\n        color: #94a6b7;\n    }\n\n    .parameter-row strong {\n        color: #78baff;\n        font-size: 1.1rem;\n    }\n\n    .button-row {\n        display: grid;\n        grid-template-columns: 1fr 1fr;\n        gap: 14px;\n    }\n\n    .control-button {\n        min-height: 72px;\n        border: none;\n        border-radius: 14px;\n        color: white;\n        font-size: 1.2rem;\n        font-weight: 800;\n        cursor: pointer;\n        transition: transform 0.15s ease, filter 0.15s ease;\n    }\n\n    .control-button:hover {\n        transform: translateY(-2px);\n        filter: brightness(1.08);\n    }\n\n    .start {\n        background: linear-gradient(145deg, #1ca45d, #158249);\n    }\n\n    .stop {\n        background: linear-gradient(145deg, #dc4853, #a92f39);\n    }\n\n    .door-open {\n        background: linear-gradient(145deg, #2563eb, #1d4ed8);\n    }\n    \n    .door-close {\n        background: linear-gradient(145deg, #64748b, #475569);\n    }\n\n    @media (max-width: 800px) {\n        .oven-dashboard {\n            padding: 12px;\n        }\n\n        .oven-header {\n            align-items: flex-start;\n            gap: 12px;\n        }\n\n        .status-row,\n        .main-grid {\n            grid-template-columns: 1fr;\n        }\n\n        .button-row {\n            grid-template-columns: 1fr;\n        }\n    }\n</style>",
+        "storeOutMessages": true,
+        "passthru": true,
+        "resendOnRefresh": true,
+        "templateScope": "widget:page",
+        "className": "",
+        "x": 840,
+        "y": 300,
+        "wires": [
+            [
+                "141fca394a596af5"
+            ]
+        ]
+    },
+    {
+        "id": "2e0ded815d065deb",
+        "type": "modbus-getter",
+        "z": "3f8d12cdc6c79180",
+        "name": "Torstatus",
+        "showStatusActivities": false,
+        "showErrors": false,
+        "showWarnings": true,
+        "logIOActivities": false,
+        "unitid": "1",
+        "dataType": "Coil",
+        "adr": "8265",
+        "quantity": "2",
+        "server": "6df4006a54426887",
+        "useIOFile": false,
+        "ioFile": "",
+        "useIOForPayload": false,
+        "emptyMsgOnFail": false,
+        "keepMsgProperties": false,
+        "delayOnStart": false,
+        "enableDeformedMessages": false,
+        "startDelayTime": "",
+        "x": 420,
+        "y": 360,
+        "wires": [
+            [
+                "304f7117e6c65fe8"
+            ],
+            []
+        ]
+    },
+    {
+        "id": "304f7117e6c65fe8",
+        "type": "function",
+        "z": "3f8d12cdc6c79180",
+        "name": "function 2",
+        "func": "const states = msg.payload;\n\nif (!Array.isArray(states) || states.length < 2) {\n    return null;\n}\n\nconst torAuf = Boolean(states[0]);\nconst torZu = Boolean(states[1]);\n\nlet door;\n\nif (torAuf && !torZu) {\n    door = \"Geöffnet\";\n} else if (!torAuf && torZu) {\n    door = \"Geschlossen\";\n} else if (!torAuf && !torZu) {\n    door = \"In Bewegung\";\n} else {\n    door = \"Störung\";\n}\n\nflow.set(\"doorStatus\", door);\nflow.set(\"doorClosed\", door === \"Geschlossen\");\n\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 680,
+        "y": 360,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "17c6dd8b53821edd",
+        "type": "inject",
+        "z": "3f8d12cdc6c79180",
+        "name": "",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "0.1",
+        "crontab": "",
+        "once": false,
+        "onceDelay": 0.1,
+        "topic": "",
+        "payload": "",
+        "payloadType": "date",
+        "x": 130,
+        "y": 360,
+        "wires": [
+            [
+                "2e0ded815d065deb",
+                "a85b021f899cb964"
+            ]
+        ]
+    },
+    {
+        "id": "a85b021f899cb964",
+        "type": "modbus-getter",
+        "z": "3f8d12cdc6c79180",
+        "name": "sonstige Abfragen",
+        "showStatusActivities": false,
+        "showErrors": false,
+        "showWarnings": true,
+        "logIOActivities": false,
+        "unitid": "1",
+        "dataType": "Coil",
+        "adr": "8267",
+        "quantity": "3",
+        "server": "6df4006a54426887",
+        "useIOFile": false,
+        "ioFile": "",
+        "useIOForPayload": false,
+        "emptyMsgOnFail": false,
+        "keepMsgProperties": false,
+        "delayOnStart": false,
+        "enableDeformedMessages": false,
+        "startDelayTime": "",
+        "x": 430,
+        "y": 440,
+        "wires": [
+            [
+                "2965edf502cb60d0"
+            ],
+            []
+        ]
+    },
+    {
+        "id": "2965edf502cb60d0",
+        "type": "function",
+        "z": "3f8d12cdc6c79180",
+        "name": "function 3",
+        "func": "const m12 = Boolean(msg.payload[0]);\nconst m13 = Boolean(msg.payload[1]);\nconst m14 = Boolean(msg.payload[2]);\n\nflow.set(\"processStatus\", m12 ? \"Läuft\" : \"Bereit\");\nflow.set(\"plantReady\", m13);\nflow.set(\"mode\", m14 ? \"Automatik\" : \"Manuell\");\n\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 680,
+        "y": 440,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "8e6a9b870346ea5b",
+        "type": "switch",
+        "z": "3f8d12cdc6c79180",
+        "name": "",
+        "property": "payload",
+        "propertyType": "msg",
+        "rules": [
+            {
+                "t": "eq",
+                "v": "start",
+                "vt": "str"
+            },
+            {
+                "t": "eq",
+                "v": "stop",
+                "vt": "str"
+            },
+            {
+                "t": "eq",
+                "v": "door_up",
+                "vt": "str"
+            },
+            {
+                "t": "eq",
+                "v": "door_down",
+                "vt": "str"
+            }
+        ],
+        "checkall": "true",
+        "repair": false,
+        "outputs": 4,
+        "x": 1090,
+        "y": 300,
+        "wires": [
+            [
+                "0b50fc79d60de2b1"
+            ],
+            [
+                "cada6c0ccd153bbd"
+            ],
+            [
+                "ff43b84d32bc9ead"
+            ],
+            [
+                "b92c2fabe5ad4cc6"
+            ]
+        ]
+    },
+    {
+        "id": "0b50fc79d60de2b1",
+        "type": "trigger",
+        "z": "3f8d12cdc6c79180",
+        "name": "",
+        "op1": "1",
+        "op2": "0",
+        "op1type": "str",
+        "op2type": "str",
+        "duration": "300",
+        "extend": false,
+        "overrideDelay": false,
+        "units": "ms",
+        "reset": "",
+        "bytopic": "all",
+        "topic": "topic",
+        "outputs": 1,
+        "x": 1280,
+        "y": 220,
+        "wires": [
+            [
+                "d980e654abc94242"
+            ]
+        ]
+    },
+    {
+        "id": "cada6c0ccd153bbd",
+        "type": "trigger",
+        "z": "3f8d12cdc6c79180",
+        "name": "",
+        "op1": "1",
+        "op2": "0",
+        "op1type": "str",
+        "op2type": "str",
+        "duration": "300",
+        "extend": false,
+        "overrideDelay": false,
+        "units": "ms",
+        "reset": "",
+        "bytopic": "all",
+        "topic": "topic",
+        "outputs": 1,
+        "x": 1280,
+        "y": 280,
+        "wires": [
+            [
+                "eea897e6fae63ad8"
+            ]
+        ]
+    },
+    {
+        "id": "468980118002d888",
+        "type": "modbus-write",
+        "z": "3f8d12cdc6c79180",
+        "name": "",
+        "showStatusActivities": false,
+        "showErrors": false,
+        "showWarnings": true,
+        "unitid": "1",
+        "dataType": "Coil",
+        "adr": "8270",
+        "quantity": "1",
+        "server": "6df4006a54426887",
+        "emptyMsgOnFail": false,
+        "keepMsgProperties": false,
+        "delayOnStart": false,
+        "startDelayTime": "",
+        "x": 1680,
+        "y": 220,
+        "wires": [
+            [],
+            []
+        ]
+    },
+    {
+        "id": "b503f17399f24252",
+        "type": "modbus-write",
+        "z": "3f8d12cdc6c79180",
+        "name": "",
+        "showStatusActivities": false,
+        "showErrors": false,
+        "showWarnings": true,
+        "unitid": "1",
+        "dataType": "Coil",
+        "adr": "8271",
+        "quantity": "1",
+        "server": "6df4006a54426887",
+        "emptyMsgOnFail": false,
+        "keepMsgProperties": false,
+        "delayOnStart": false,
+        "startDelayTime": "",
+        "x": 1680,
+        "y": 280,
+        "wires": [
+            [],
+            []
+        ]
+    },
+    {
+        "id": "d980e654abc94242",
+        "type": "function",
+        "z": "3f8d12cdc6c79180",
+        "name": "function 4",
+        "func": "msg.payload = Number(msg.payload) === 1;\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1480,
+        "y": 220,
+        "wires": [
+            [
+                "468980118002d888"
+            ]
+        ]
+    },
+    {
+        "id": "eea897e6fae63ad8",
+        "type": "function",
+        "z": "3f8d12cdc6c79180",
+        "name": "function 5",
+        "func": "msg.payload = Number(msg.payload) === 1;\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1480,
+        "y": 280,
+        "wires": [
+            [
+                "b503f17399f24252"
+            ]
+        ]
+    },
+    {
+        "id": "141fca394a596af5",
+        "type": "switch",
+        "z": "3f8d12cdc6c79180",
+        "name": "",
+        "property": "topic",
+        "propertyType": "msg",
+        "rules": [
+            {
+                "t": "eq",
+                "v": "parameters",
+                "vt": "str"
+            },
+            {
+                "t": "else"
+            }
+        ],
+        "checkall": "true",
+        "repair": false,
+        "outputs": 2,
+        "x": 970,
+        "y": 220,
+        "wires": [
+            [
+                "d88c9dd9ff8e0dcd"
+            ],
+            [
+                "8e6a9b870346ea5b"
+            ]
+        ]
+    },
+    {
+        "id": "d88c9dd9ff8e0dcd",
+        "type": "function",
+        "z": "3f8d12cdc6c79180",
+        "name": "function 6",
+        "func": "const minimum = Math.round(Number(msg.payload.minimum) * 10);\nconst maximum = Math.round(Number(msg.payload.maximum) * 10);\nconst cycles = Number(msg.payload.cycles);\n\nif (!Number.isInteger(minimum) || minimum < 0 || minimum > 65535) {\n    node.error(\"Ungültige Mindesttemperatur\", msg);\n    return null;\n}\n\nif (!Number.isInteger(maximum) || maximum < 0 || maximum > 65535) {\n    node.error(\"Ungültige Maximaltemperatur\", msg);\n    return null;\n}\n\nif (\n    !Number.isInteger(cycles) ||\n    cycles < 1 ||\n    cycles > 4294967295\n) {\n    node.error(\"Ungültige Anzahl Brennzyklen\", msg);\n    return null;\n}\n\nconst cyclesHigh = Math.floor(cycles / 65536);\nconst cyclesLow = cycles % 65536;\n\nreturn [\n    { payload: minimum },\n    { payload: maximum },\n    { payload: cyclesHigh },\n    { payload: cyclesLow }\n];\nreturn msg;",
+        "outputs": 4,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1260,
+        "y": 120,
+        "wires": [
+            [
+                "11ec6eb04b8c891c"
+            ],
+            [
+                "a0bbe706985074b6"
+            ],
+            [],
+            [
+                "ac7a6982a8c710a4"
+            ]
+        ]
+    },
+    {
+        "id": "11ec6eb04b8c891c",
+        "type": "modbus-write",
+        "z": "3f8d12cdc6c79180",
+        "name": "Minimaltemp",
+        "showStatusActivities": false,
+        "showErrors": false,
+        "showWarnings": true,
+        "unitid": "1",
+        "dataType": "HoldingRegister",
+        "adr": "1",
+        "quantity": "1",
+        "server": "6df4006a54426887",
+        "emptyMsgOnFail": false,
+        "keepMsgProperties": false,
+        "delayOnStart": false,
+        "startDelayTime": "",
+        "x": 1470,
+        "y": 60,
+        "wires": [
+            [],
+            []
+        ]
+    },
+    {
+        "id": "a0bbe706985074b6",
+        "type": "modbus-write",
+        "z": "3f8d12cdc6c79180",
+        "name": "Maximaltemp",
+        "showStatusActivities": false,
+        "showErrors": false,
+        "showWarnings": true,
+        "unitid": "1",
+        "dataType": "HoldingRegister",
+        "adr": "2",
+        "quantity": "1",
+        "server": "6df4006a54426887",
+        "emptyMsgOnFail": false,
+        "keepMsgProperties": false,
+        "delayOnStart": false,
+        "startDelayTime": "",
+        "x": 1470,
+        "y": 100,
+        "wires": [
+            [],
+            []
+        ]
+    },
+    {
+        "id": "ac7a6982a8c710a4",
+        "type": "modbus-write",
+        "z": "3f8d12cdc6c79180",
+        "name": "Zyklen",
+        "showStatusActivities": false,
+        "showErrors": false,
+        "showWarnings": true,
+        "unitid": "1",
+        "dataType": "HoldingRegister",
+        "adr": "4",
+        "quantity": "1",
+        "server": "6df4006a54426887",
+        "emptyMsgOnFail": false,
+        "keepMsgProperties": false,
+        "delayOnStart": false,
+        "startDelayTime": "",
+        "x": 1450,
+        "y": 140,
+        "wires": [
+            [],
+            []
+        ]
+    },
+    {
+        "id": "ff43b84d32bc9ead",
+        "type": "trigger",
+        "z": "3f8d12cdc6c79180",
+        "name": "",
+        "op1": "1",
+        "op2": "0",
+        "op1type": "str",
+        "op2type": "str",
+        "duration": "300",
+        "extend": false,
+        "overrideDelay": false,
+        "units": "ms",
+        "reset": "",
+        "bytopic": "all",
+        "topic": "topic",
+        "outputs": 1,
+        "x": 1280,
+        "y": 340,
+        "wires": [
+            [
+                "0124a1d7eaba31a9"
+            ]
+        ]
+    },
+    {
+        "id": "b92c2fabe5ad4cc6",
+        "type": "trigger",
+        "z": "3f8d12cdc6c79180",
+        "name": "",
+        "op1": "1",
+        "op2": "0",
+        "op1type": "str",
+        "op2type": "str",
+        "duration": "300",
+        "extend": false,
+        "overrideDelay": false,
+        "units": "ms",
+        "reset": "",
+        "bytopic": "all",
+        "topic": "topic",
+        "outputs": 1,
+        "x": 1280,
+        "y": 400,
+        "wires": [
+            [
+                "62c9e7dd41725a01"
+            ]
+        ]
+    },
+    {
+        "id": "0124a1d7eaba31a9",
+        "type": "function",
+        "z": "3f8d12cdc6c79180",
+        "name": "function 7",
+        "func": "msg.payload = Number(msg.payload) === 1;\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1480,
+        "y": 340,
+        "wires": [
+            [
+                "367a72ca9a8bd2d5"
+            ]
+        ]
+    },
+    {
+        "id": "62c9e7dd41725a01",
+        "type": "function",
+        "z": "3f8d12cdc6c79180",
+        "name": "function 8",
+        "func": "msg.payload = Number(msg.payload) === 1;\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1480,
+        "y": 400,
+        "wires": [
+            [
+                "7f7acb2407ca732e"
+            ]
+        ]
+    },
+    {
+        "id": "367a72ca9a8bd2d5",
+        "type": "modbus-write",
+        "z": "3f8d12cdc6c79180",
+        "name": "",
+        "showStatusActivities": false,
+        "showErrors": false,
+        "showWarnings": true,
+        "unitid": "1",
+        "dataType": "Coil",
+        "adr": "8272",
+        "quantity": "1",
+        "server": "6df4006a54426887",
+        "emptyMsgOnFail": false,
+        "keepMsgProperties": false,
+        "delayOnStart": false,
+        "startDelayTime": "",
+        "x": 1680,
+        "y": 340,
+        "wires": [
+            [],
+            []
+        ]
+    },
+    {
+        "id": "7f7acb2407ca732e",
+        "type": "modbus-write",
+        "z": "3f8d12cdc6c79180",
+        "name": "",
+        "showStatusActivities": false,
+        "showErrors": false,
+        "showWarnings": true,
+        "unitid": "1",
+        "dataType": "Coil",
+        "adr": "8273",
+        "quantity": "1",
+        "server": "6df4006a54426887",
+        "emptyMsgOnFail": false,
+        "keepMsgProperties": false,
+        "delayOnStart": false,
+        "startDelayTime": "",
+        "x": 1680,
+        "y": 400,
+        "wires": [
+            [],
+            []
+        ]
+    },
+    {
+        "id": "0fae38e0dad14829",
+        "type": "global-config",
+        "env": [],
+        "modules": {
+            "@flowfuse/node-red-dashboard": "1.30.2",
+            "node-red-contrib-modbus": "5.45.2"
+        }
+    }
+]
